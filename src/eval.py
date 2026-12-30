@@ -17,7 +17,7 @@ class S5NanoEval :
     """Avalia o modelo original ou um adapter LoRA nos exemplos.
 
     O modelo é carregado uma vez; `run` pode ser chamado várias vezes.
-    Cada resposta é salva na hora em `predictions.jsonl`, e um novo
+    Cada lote é salvo na hora em `predictions.jsonl`, e um novo
     `run` continua de onde parou. Se o adapter foi treinado de novo na
     mesma pasta, use `resume=False` para descartar as respostas antigas.
     """
@@ -65,7 +65,8 @@ class S5NanoEval :
         self , 
         size : int = 200 , 
         split : str = "test" , 
-        resume : bool = True
+        resume : bool = True , 
+        batch_size : int = 8
     ) -> dict[str , float] : 
         dataset = self.data.sample(split , size)
         folder = self.output_dir / f"{split}_{len(dataset)}"
@@ -74,7 +75,8 @@ class S5NanoEval :
         self.generate(
             dataset , 
             folder / "predictions.jsonl" , 
-            resume
+            resume , 
+            batch_size
         )
         self.metrics = self.metric.compute(
             [row["prediction"] for row in self.rows] , 
@@ -88,7 +90,8 @@ class S5NanoEval :
         self , 
         dataset : Dataset , 
         path : Path , 
-        resume : bool
+        resume : bool , 
+        batch_size : int
     ) -> None : 
         ids = set(dataset["id"])
         self.rows = [
@@ -98,24 +101,31 @@ class S5NanoEval :
         done = {row["id"] for row in self.rows}
         if done : 
             print(f"Retomando: {len(done)} de {len(ids)} já prontos")
+        pending = [
+            example for example in dataset
+            if example["id"] not in done
+        ]
 
         with open(path , "w" , encoding="utf-8") as file : 
             for row in self.rows : 
                 self.write(file , row)
 
-            for example in tqdm(dataset , desc="Avaliando") : 
-                if example["id"] in done : 
-                    continue
-                row = self.predict(example)
-                self.rows.append(row)
-                self.write(file , row)
+            progress = tqdm(total=len(pending) , desc="Avaliando")
+            for start in range(0 , len(pending) , batch_size) : 
+                batch = pending[start : start + batch_size]
+                predictions = self.model.generate_batch(
+                    [example["prompt"] for example in batch] , 
+                    max_new_tokens=self.max_new_tokens
+                )
+                for example , prediction in zip(batch , predictions) : 
+                    row = self.build_row(example , prediction)
+                    self.rows.append(row)
+                    self.write(file , row)
+                progress.update(len(batch))
+            progress.close()
 
-    def predict(self , example : dict) -> dict : 
+    def build_row(self , example : dict , prediction : str) -> dict : 
         reference = example["completion"][-1]["content"]
-        prediction = self.model.generate(
-            example["prompt"] , 
-            max_new_tokens=self.max_new_tokens
-        )
         return {
             "id" : example["id"] , 
             "max_new_tokens" : self.max_new_tokens , 

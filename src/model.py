@@ -92,7 +92,6 @@ class S5NanoModel :
             enable_thinking=enable_thinking
         )
     
-    @torch.inference_mode()
     def generate(
         self , 
         messages : str | list[dict] , 
@@ -100,11 +99,38 @@ class S5NanoModel :
         enable_thinking : bool = True , 
         max_new_tokens : int = 2048
     ) -> str : 
-        prompt = self.build_prompt(messages , tools , enable_thinking)
+        """Gera uma resposta (greedy) e retorna somente o texto novo.
+
+        Com `enable_thinking=True` o prompt já termina em `<think>`, então a
+        resposta começa no raciocínio e só contém o `</think>` de fechamento.
+        """
+        return self.generate_batch(
+            [messages] , 
+            tools , 
+            enable_thinking , 
+            max_new_tokens
+        )[0]
+    
+    @torch.inference_mode()
+    def generate_batch(
+        self , 
+        batch : list[str | list[dict]] , 
+        tools : list[dict] | None = None , 
+        enable_thinking : bool = True , 
+        max_new_tokens : int = 2048
+    ) -> list[str] : 
+        """Gera várias respostas ao mesmo tempo, na ordem do lote."""
+        prompts = [
+            self.build_prompt(messages , tools , enable_thinking)
+            for messages in batch
+        ]
+        # padding à esquerda: toda resposta começa na mesma posição
         inputs = self.tokenizer(
-            prompt , 
+            prompts , 
             return_tensors="pt" , 
-            add_special_tokens=False
+            add_special_tokens=False , 
+            padding=True , 
+            padding_side="left"
         ).to(self.model.device)
         output = self.model.generate(
             **inputs , 
@@ -112,8 +138,9 @@ class S5NanoModel :
             do_sample=False , 
             pad_token_id=self.tokenizer.pad_token_id
         )
-        new_tokens = output[0 , inputs["input_ids"].shape[1]:]
-        return self.tokenizer.decode(
+        new_tokens = output[: , inputs["input_ids"].shape[1]:]
+        texts = self.tokenizer.batch_decode(
             new_tokens , 
             skip_special_tokens=True
-        ).strip()
+        )
+        return [text.strip() for text in texts]
