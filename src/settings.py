@@ -41,6 +41,27 @@ class BenchmarkConfig(BaseConfig):
     path: Path
     categories: list[str]
 
+class ServerConfig(BaseConfig):
+    binary: Path
+    context: int = 37000
+    parallel: int = 2
+    temperature: float = 0.6
+    top_p: float = 0.95
+    top_k: int = 20
+    min_p: float = 0.05
+
+class GGUFConfig(BaseConfig):
+    repository: str
+    file: str
+
+class TextToSQLConfig(BaseConfig):
+    agent_path: Path
+    database: str
+    max_iterations: int = 25
+    results: Path
+    server: ServerConfig
+    models: dict[str, GGUFConfig]
+
 class BitsAndBytesConfig(BaseConfig):
     load_in_4bit: bool = True
     bnb_4bit_quant_type: Literal["nf4", "fp4"] = "nf4"
@@ -83,6 +104,7 @@ class ExperimentConfig(BaseConfig):
     model: ModelConfig
     dataset: DatasetConfig
     benchmark: BenchmarkConfig
+    text_to_sql: TextToSQLConfig
     bitsandbytes: BitsAndBytesConfig
     lora: LoraConfig
     sft: SFTConfig

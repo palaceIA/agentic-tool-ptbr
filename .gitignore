@@ -2,6 +2,9 @@
 /model/
 /dataset/
 
+# Baixados pelo setup_sql.sh
+/external/
+
 # Gerados pelo treino e pela avaliação
 /s5-nano-tool-calling_lora/
 /results/

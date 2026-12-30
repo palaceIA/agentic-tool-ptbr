@@ -21,6 +21,26 @@ experiment :
           - parallel
           - parallel_multiple
           - irrelevance
+  text_to_sql : 
+      agent_path : external/text-to-sql
+      database : rede_saude_publica
+      max_iterations : 25
+      results : results/text_to_sql
+      server : 
+          binary : external/llama.cpp/llama-server
+          context : 37000
+          parallel : 2
+          temperature : 0.6
+          top_p : 0.95
+          top_k : 20
+          min_p : 0.05
+      models : 
+          qwen3.5-4b : 
+              repository : ggml-org/Qwen3.5-4B-GGUF
+              file : Qwen3.5-4B-Q8_0.gguf
+          s5-nano : 
+              repository : maritaca-ai/S5-nano-GGUF
+              file : S5-nano-Q8_0.gguf
   bitsandbytes : 
       load_in_4bit : True 
       bnb_4bit_quant_type : nf4 
