@@ -1,0 +1,20 @@
+# Baixados pelo download.sh
+/model/
+/dataset/
+
+# Gerados pelo treino e pela avaliação
+/s5-nano-tool-calling_lora/
+/results/
+runs/
+
+# Python e Jupyter
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.venv/
+
+# Credenciais
+.env
+
+# macOS
+.DS_Store

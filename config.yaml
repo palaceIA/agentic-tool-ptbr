@@ -1,0 +1,58 @@
+experiment : 
+  seed : 42 
+  device : cuda
+  fallback_device : cpu 
+  model : 
+      repository : maritaca-ai/S5-nano
+      path : model/S5-nano
+  dataset : 
+      repository : Polygl0t/gigaverbo-v3-preferences
+      subset : tool_call-reasoning
+      path : dataset/tool_call_reasoning
+      eval_samples : 500 
+      split : 
+          train : 0.8 
+          val : 0.1 
+          test : 0.1 
+  bitsandbytes : 
+      load_in_4bit : True 
+      bnb_4bit_quant_type : nf4 
+      bnb_4bit_use_double_quant : True 
+  lora : 
+      r : 16 
+      lora_alpha : 32 
+      lora_dropout : 0.05 
+      bias : none 
+      task_type : CAUSAL_LM 
+      target_modules:
+          - in_proj_qkv
+          - in_proj_z
+          - out_proj
+          - q_proj
+          - k_proj
+          - v_proj
+          - o_proj
+          - gate_proj
+          - up_proj
+          - down_proj
+  sft : 
+      output_dir : s5-nano-tool-calling_lora
+      max_length : 2048 
+      learning_rate : 1e-4 
+      num_train_epochs : 2 
+      lr_scheduler_type : cosine 
+      warmup_steps : 35      
+      per_device_train_batch_size: 2
+      per_device_eval_batch_size: 2
+      gradient_accumulation_steps: 8
+      gradient_checkpointing: True
+      logging_steps: 10
+      eval_strategy: steps
+      eval_steps: 500
+      save_strategy: steps
+      save_steps: 500
+      save_total_limit: 2
+      load_best_model_at_end: True
+      metric_for_best_model: eval_loss
+      greater_is_better: False
+      report_to: tensorboard
