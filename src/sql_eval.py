@@ -14,7 +14,9 @@ from src.settings import Config
 from src.sql_metric import TextToSQLMetric
 
 class TextToSQLEval : 
-    """Avalia modelos com o agente e o corretor do autor, sem alterá-los.
+    """Avalia modelos com o agente e o corretor do autor.
+
+    Do código dele, só muda o endereço do modelo em `models.yaml`.
 
     Cada resposta é salva na hora em `predictions.jsonl`, e um novo
     `run` continua de onde parou, mesmo com outro `size`. A conversa
@@ -44,6 +46,10 @@ class TextToSQLEval :
             )
         if str(path) not in sys.path : 
             sys.path.insert(0 , str(path))
+        (path / "agent" / "config" / "models.yaml").write_text(
+            self.server.models_yaml() , 
+            encoding="utf-8"
+        )
         self.runner = importlib.import_module(
             "agent.cli.eval_sql_benchmark"
         )

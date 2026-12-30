@@ -6,6 +6,8 @@ import urllib.request
 
 from pathlib import Path
 
+import yaml
+
 from huggingface_hub import hf_hub_download
 
 from src.settings import Config
@@ -13,12 +15,11 @@ from src.settings import Config
 class ModelServer : 
     """Serve um modelo GGUF com o llama-server.
 
-    O agente do autor procura o modelo `text2sql` na porta 8080.
+    `models_yaml` diz ao agente do autor onde encontrar o modelo.
     Só um modelo fica na GPU por vez: `start` encerra o anterior.
     """
-    # Fixos no models.yaml do autor
     ALIAS = "text2sql"
-    PORT = 8080
+    PORT = 18080  # a 8080 já é usada pelo Colab
 
     def __init__(self , config : Config , require_gpu : bool = True):
         self.config = config.experiment.text_to_sql
@@ -53,6 +54,16 @@ class ModelServer :
         self.model = model
         self.wait(timeout)
         print(f"Servindo {model} em {self.url}")
+
+    def models_yaml(self) -> str : 
+        model = {
+            "provider" : "openai" , 
+            "model_name" : self.ALIAS , 
+            "api_key" : "local" , 
+            "base_url" : f"{self.url}/v1" , 
+            "tool_choice" : "auto"
+        }
+        return yaml.safe_dump({"models" : [model]} , sort_keys=False)
 
     def download(self , model : str) -> str : 
         if model not in self.config.models : 
