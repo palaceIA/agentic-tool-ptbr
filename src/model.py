@@ -106,7 +106,7 @@ class S5NanoModel :
         """
         return self.generate_batch(
             [messages] , 
-            tools , 
+            [tools] , 
             enable_thinking , 
             max_new_tokens
         )[0]
@@ -115,14 +115,18 @@ class S5NanoModel :
     def generate_batch(
         self , 
         batch : list[str | list[dict]] , 
-        tools : list[dict] | None = None , 
+        tools : list[list[dict] | None] | None = None , 
         enable_thinking : bool = True , 
         max_new_tokens : int = 2048
     ) -> list[str] : 
-        """Gera várias respostas ao mesmo tempo, na ordem do lote."""
+        """Gera várias respostas ao mesmo tempo, na ordem do lote.
+
+        `tools` tem uma lista de ferramentas para cada item do lote.
+        """
+        tools = tools or [None] * len(batch)
         prompts = [
-            self.build_prompt(messages , tools , enable_thinking)
-            for messages in batch
+            self.build_prompt(messages , functions , enable_thinking)
+            for messages , functions in zip(batch , tools , strict=True)
         ]
         # padding à esquerda: toda resposta começa na mesma posição
         inputs = self.tokenizer(

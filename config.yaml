@@ -14,6 +14,13 @@ experiment :
           train : 0.8 
           val : 0.1 
           test : 0.1 
+  benchmark : 
+      repository : jgalego/bfcl-pt-pt
+      path : dataset/bfcl-pt-pt
+      categories : 
+          - parallel
+          - parallel_multiple
+          - irrelevance
   bitsandbytes : 
       load_in_4bit : True 
       bnb_4bit_quant_type : nf4 

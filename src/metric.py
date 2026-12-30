@@ -1,3 +1,4 @@
+import ast
 import json
 import re
 
@@ -57,7 +58,7 @@ class S5NanoMetric :
         ) : 
             result = self.score(
                 self.parse(prediction) , 
-                self.parse(reference)
+                self.parse_reference(reference)
             )
             for name , value in result.items() : 
                 scores[name].append(value)
@@ -126,6 +127,9 @@ class S5NanoMetric :
             calls=calls
         )
 
+    def parse_reference(self , text : str) -> ParsedResponse : 
+        return self.parse(text)
+
     @staticmethod
     def parse_call(block : str) -> dict | None : 
         try : 
@@ -164,3 +168,137 @@ class S5NanoMetric :
         if not values : 
             return float("nan")
         return sum(values) / len(values)
+
+class S5NanoBenchmarkMetric(S5NanoMetric) : 
+    """Corrige as respostas com as regras do BFCL.
+
+    Cada argumento pode ter mais de um valor aceito, a ordem das chamadas
+    não importa e textos ignoram maiúsculas, espaços e pontuação.
+
+    Além das métricas de `S5NanoMetric`, só nos exemplos com chamada:
+    - count_accuracy : número certo de chamadas
+    - name_accuracy : funções corretas
+    - exact_match : todas as chamadas corretas
+    """
+    FUNCTION = re.compile(
+        r"<function=([^>]+)>(.*?)</function>" , 
+        re.DOTALL
+    )
+    PARAMETER = re.compile(
+        r"<parameter=([^>]+)>\n?(.*?)\n?</parameter>" , 
+        re.DOTALL
+    )
+    IGNORED = re.compile(r"[ ,./\-_*^]")
+    NAMES = (
+        "decision_accuracy" , 
+        "finished_thinking" , 
+        "valid_call" , 
+        "false_call_rate" , 
+        "count_accuracy" , 
+        "name_accuracy" , 
+        "exact_match"
+    )
+
+    def parse_reference(self , text : str) -> list[dict] : 
+        return json.loads(text)
+
+    def parse_call(self , block : str) -> dict | None : 
+        """Lê o formato XML nativo do S5-nano; aceita também JSON."""
+        if block.startswith("{") : 
+            return super().parse_call(block)
+        function = self.FUNCTION.search(block)
+        if not function : 
+            return None
+        name , body = function.groups()
+        parameters = self.PARAMETER.findall(body)
+        if len(parameters) != body.count("<parameter=") : 
+            return None
+        return {"name" : name.strip() , "arguments" : dict(parameters)}
+
+    def score(
+        self , 
+        pred : ParsedResponse , 
+        ref : list[dict]
+    ) -> dict[str , bool] : 
+        same_decision = pred.attempted_call == bool(ref)
+        result = {
+            "finished_thinking" : pred.finished_thinking , 
+            "decision_accuracy" : (
+                pred.finished_thinking and same_decision
+            )
+        }
+        if pred.attempted_call : 
+            result["valid_call"] = pred.valid
+
+        if not ref : 
+            result["false_call_rate"] = pred.attempted_call
+            return result
+
+        calls = pred.calls if pred.valid else []
+        names = [call["name"] for call in calls]
+        expected = [name for answer in ref for name in answer]
+        result["count_accuracy"] = len(calls) == len(ref)
+        result["name_accuracy"] = sorted(names) == sorted(expected)
+        result["exact_match"] = self.match(calls , ref)
+        return result
+
+    def match(self , calls : list[dict] , answers : list[dict]) -> bool : 
+        """Associa cada chamada a uma resposta, em qualquer ordem."""
+        if len(calls) != len(answers) : 
+            return False
+        if not calls : 
+            return True
+        return any(
+            self.same_call(calls[0] , answer)
+            and self.match(calls[1:] , answers[:i] + answers[i + 1:])
+            for i , answer in enumerate(answers)
+        )
+
+    def same_call(self , call : dict , answer : dict) -> bool : 
+        name , options = next(iter(answer.items()))
+        return call["name"] == name and self.same_object(
+            call["arguments"] , 
+            options
+        )
+
+    def same_object(self , value : dict , options : dict) -> bool : 
+        """`options` traz os valores aceitos; "" marca campo opcional."""
+        if any(key not in options for key in value) : 
+            return False
+        return all(
+            any(self.same_option(value[key] , item) for item in accepted)
+            if key in value else "" in accepted
+            for key , accepted in options.items()
+        )
+
+    def same_option(self , value , option) -> bool : 
+        if isinstance(option , str) : 
+            return self.normalize(value) == self.normalize(option)
+        # no XML todo valor chega como texto
+        if isinstance(value , str) : 
+            value = self.to_value(value)
+        if isinstance(option , dict) : 
+            return isinstance(value , dict) and self.same_object(
+                value , 
+                option
+            )
+        if isinstance(option , list) : 
+            return (
+                isinstance(value , list)
+                and len(value) == len(option)
+                and all(map(self.same_option , value , option))
+            )
+        return self.same_value(value , option)
+
+    def normalize(self , value) -> str : 
+        text = self.IGNORED.sub("" , str(value))
+        return text.lower().replace("'" , '"')
+
+    @staticmethod
+    def to_value(text : str) : 
+        for convert in (json.loads , ast.literal_eval) : 
+            try : 
+                return convert(text)
+            except (ValueError , SyntaxError) : 
+                continue
+        return text

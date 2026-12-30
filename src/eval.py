@@ -8,8 +8,8 @@ import torch
 from datasets import Dataset
 from tqdm.auto import tqdm
 
-from src.data import S5NanoData
-from src.metric import S5NanoMetric
+from src.data import S5NanoBenchmarkData , S5NanoData
+from src.metric import S5NanoBenchmarkMetric , S5NanoMetric
 from src.model import Device , S5NanoModel
 from src.settings import Config
 
@@ -20,6 +20,9 @@ class S5NanoEval :
     Cada lote é salvo na hora em `predictions.jsonl`, e um novo
     `run` continua de onde parou. Se o adapter foi treinado de novo na
     mesma pasta, use `resume=False` para descartar as respostas antigas.
+
+    Com `benchmark=True` usa o BFCL em português, e o `split` de `run` é
+    a categoria: parallel, parallel_multiple ou irrelevance.
     """
     def __init__(
         self , 
@@ -27,6 +30,7 @@ class S5NanoEval :
         adapter : str | None = None , 
         output_dir : str = "results" , 
         max_new_tokens : int = 2048 , 
+        benchmark : bool = False , 
         require_gpu : bool = True
     ):
         self.config = config
@@ -34,7 +38,10 @@ class S5NanoEval :
         self.max_new_tokens = max_new_tokens
         self.name = Path(adapter).name if adapter else "base"
         self.output_dir = Path(output_dir) / self.name
-        self.metric = S5NanoMetric()
+        self.benchmark = benchmark
+        self.metric = (
+            S5NanoBenchmarkMetric() if benchmark else S5NanoMetric()
+        )
         self.data = None
         self.model = None
         self.rows = []
@@ -54,7 +61,8 @@ class S5NanoEval :
         print(f"GPU: {torch.cuda.get_device_name(0)}")
 
     def load(self) -> None : 
-        self.data = S5NanoData(self.config)
+        data = S5NanoBenchmarkData if self.benchmark else S5NanoData
+        self.data = data(self.config)
         self.model = S5NanoModel(
             adapter=self.adapter , 
             config=self.config , 
@@ -115,6 +123,7 @@ class S5NanoEval :
                 batch = pending[start : start + batch_size]
                 predictions = self.model.generate_batch(
                     [example["prompt"] for example in batch] , 
+                    [self.data.tools(example) for example in batch] , 
                     max_new_tokens=self.max_new_tokens
                 )
                 for example , prediction in zip(batch , predictions) : 
@@ -125,7 +134,7 @@ class S5NanoEval :
             progress.close()
 
     def build_row(self , example : dict , prediction : str) -> dict : 
-        reference = example["completion"][-1]["content"]
+        reference = self.data.reference(example)
         return {
             "id" : example["id"] , 
             "max_new_tokens" : self.max_new_tokens , 
@@ -134,7 +143,7 @@ class S5NanoEval :
             "prediction" : prediction , 
             "scores" : self.metric.score(
                 self.metric.parse(prediction) , 
-                self.metric.parse(reference)
+                self.metric.parse_reference(reference)
             )
         }
 

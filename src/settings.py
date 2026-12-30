@@ -36,6 +36,11 @@ class DatasetConfig(BaseConfig):
     eval_samples: int = 500
     split: DatasetSplitConfig
 
+class BenchmarkConfig(BaseConfig):
+    repository: str
+    path: Path
+    categories: list[str]
+
 class BitsAndBytesConfig(BaseConfig):
     load_in_4bit: bool = True
     bnb_4bit_quant_type: Literal["nf4", "fp4"] = "nf4"
@@ -77,6 +82,7 @@ class ExperimentConfig(BaseConfig):
     fallback_device : str = "cpu" 
     model: ModelConfig
     dataset: DatasetConfig
+    benchmark: BenchmarkConfig
     bitsandbytes: BitsAndBytesConfig
     lora: LoraConfig
     sft: SFTConfig
