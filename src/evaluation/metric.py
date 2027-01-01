@@ -265,6 +265,11 @@ class Tucano2BenchmarkMetric(Tucano2Metric) :
         """`options` traz os valores aceitos; "" marca campo opcional."""
         if any(key not in options for key in value) : 
             return False
+        # um exemplo do BFCL traz o valor solto, fora de uma lista
+        options = {
+            key : accepted if isinstance(accepted , list) else [accepted]
+            for key , accepted in options.items()
+        }
         return all(
             any(self.same_option(value[key] , item) for item in accepted)
             if key in value else "" in accepted
