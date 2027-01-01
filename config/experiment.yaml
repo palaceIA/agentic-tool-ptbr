@@ -3,13 +3,17 @@ experiment :
   device : cuda
   fallback_device : cpu 
   model : 
-      repository : maritaca-ai/S5-nano
-      path : model/S5-nano
+      repository : Polygl0t/Tucano2-qwen-1.5B-Instruct
+      path : model/Tucano2-qwen-1.5B-Instruct
   dataset : 
-      repository : Polygl0t/gigaverbo-v3-preferences
-      subset : tool_call-reasoning
-      path : dataset/tool_call_reasoning
-      eval_samples : 500 
+      repository : jgalego/function-calling-pt-pt
+      path : dataset/function-calling-pt-pt
+      # máximo de conversas por fonte (null = todas)
+      sources : 
+          xlam : null
+          toolace : null
+          when2call : 8000
+      eval_samples : 500
       split : 
           train : 0.8 
           val : 0.1 
@@ -18,29 +22,12 @@ experiment :
       repository : jgalego/bfcl-pt-pt
       path : dataset/bfcl-pt-pt
       categories : 
-          - parallel
-          - parallel_multiple
           - irrelevance
-  text_to_sql : 
-      agent_path : external/text-to-sql
-      database : rede_saude_publica
-      max_iterations : 25
-      results : results/text_to_sql
-      server : 
-          binary : external/llama.cpp/llama-server
-          context : 37000
-          parallel : 2
-          temperature : 0.6
-          top_p : 0.95
-          top_k : 20
-          min_p : 0.05
-      models : 
-          qwen3.5-4b : 
-              repository : ggml-org/Qwen3.5-4B-GGUF
-              file : Qwen3.5-4B-Q8_0.gguf
-          s5-nano : 
-              repository : maritaca-ai/S5-nano-GGUF
-              file : S5-nano-Q8_0.gguf
+          - multiple
+          - parallel_multiple
+          - parallel
+          - simple
+          - live_multiple
   bitsandbytes : 
       load_in_4bit : True 
       bnb_4bit_quant_type : nf4 
@@ -63,7 +50,7 @@ experiment :
           - up_proj
           - down_proj
   sft : 
-      output_dir : s5-nano-tool-calling_lora
+      output_dir : tucano2-qwen-1.5B-tool-calling-lora
       max_length : 2048 
       learning_rate : 1e-4 
       num_train_epochs : 2 

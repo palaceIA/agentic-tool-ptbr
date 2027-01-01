@@ -6,7 +6,7 @@
 /external/
 
 # Gerados pelo treino e pela avaliação
-/s5-nano-tool-calling_lora/
+/tucano2-qwen-1.5B-tool-calling-lora/
 /results/
 runs/
 

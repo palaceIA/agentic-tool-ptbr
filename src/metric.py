@@ -10,12 +10,12 @@ class ParsedResponse(BaseModel) :
     valid : bool = False
     calls : list[dict] = []
 
-class S5NanoMetric : 
+class Tucano2Metric : 
     """Compara as respostas geradas com as esperadas (`chosen`).
 
     Em todos os exemplos:
     - decision_accuracy : acertou entre chamar ou não
-    - finished_thinking : fechou o raciocínio
+    - finished_thinking : não deixou o raciocínio aberto
 
     Só nas respostas que tentaram chamar:
     - valid_json : chamadas bem formadas
@@ -109,9 +109,9 @@ class S5NanoMetric :
         )
 
     def parse(self , text : str) -> ParsedResponse : 
-        """Só considera as chamadas feitas depois do </think>."""
+        """Ignora o raciocínio; se ele não foi fechado, não há resposta."""
         _ , closed , answer = text.rpartition("</think>")
-        if not closed : 
+        if not closed and "<think>" in text : 
             return ParsedResponse()
 
         opened = answer.count("<tool_call>")
@@ -169,13 +169,13 @@ class S5NanoMetric :
             return float("nan")
         return sum(values) / len(values)
 
-class S5NanoBenchmarkMetric(S5NanoMetric) : 
+class Tucano2BenchmarkMetric(Tucano2Metric) : 
     """Corrige as respostas com as regras do BFCL.
 
     Cada argumento pode ter mais de um valor aceito, a ordem das chamadas
     não importa e textos ignoram maiúsculas, espaços e pontuação.
 
-    Além das métricas de `S5NanoMetric`, só nos exemplos com chamada:
+    Além das métricas de `Tucano2Metric`, só nos exemplos com chamada:
     - count_accuracy : número certo de chamadas
     - name_accuracy : funções corretas
     - exact_match : todas as chamadas corretas
@@ -203,7 +203,7 @@ class S5NanoBenchmarkMetric(S5NanoMetric) :
         return json.loads(text)
 
     def parse_call(self , block : str) -> dict | None : 
-        """Lê o formato XML nativo do S5-nano; aceita também JSON."""
+        """Lê chamadas em JSON (formato do Tucano2) ou em XML."""
         if block.startswith("{") : 
             return super().parse_call(block)
         function = self.FUNCTION.search(block)

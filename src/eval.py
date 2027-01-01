@@ -8,12 +8,12 @@ import torch
 from datasets import Dataset
 from tqdm.auto import tqdm
 
-from src.data import S5NanoBenchmarkData , S5NanoData
-from src.metric import S5NanoBenchmarkMetric , S5NanoMetric
-from src.model import Device , S5NanoModel
+from src.data import Tucano2BenchmarkData , Tucano2Data
+from src.metric import Tucano2BenchmarkMetric , Tucano2Metric
+from src.model import Device , Tucano2Model
 from src.settings import Config
 
-class S5NanoEval : 
+class Tucano2Eval : 
     """Avalia o modelo original ou um adapter LoRA nos exemplos.
 
     O modelo é carregado uma vez; `run` pode ser chamado várias vezes.
@@ -22,7 +22,7 @@ class S5NanoEval :
     mesma pasta, use `resume=False` para descartar as respostas antigas.
 
     Com `benchmark=True` usa o BFCL em português, e o `split` de `run` é
-    a categoria: parallel, parallel_multiple ou irrelevance.
+    uma das categorias do config, como parallel ou irrelevance.
     """
     def __init__(
         self , 
@@ -40,7 +40,7 @@ class S5NanoEval :
         self.output_dir = Path(output_dir) / self.name
         self.benchmark = benchmark
         self.metric = (
-            S5NanoBenchmarkMetric() if benchmark else S5NanoMetric()
+            Tucano2BenchmarkMetric() if benchmark else Tucano2Metric()
         )
         self.data = None
         self.model = None
@@ -61,9 +61,9 @@ class S5NanoEval :
         print(f"GPU: {torch.cuda.get_device_name(0)}")
 
     def load(self) -> None : 
-        data = S5NanoBenchmarkData if self.benchmark else S5NanoData
+        data = Tucano2BenchmarkData if self.benchmark else Tucano2Data
         self.data = data(self.config)
-        self.model = S5NanoModel(
+        self.model = Tucano2Model(
             adapter=self.adapter , 
             config=self.config , 
             device=Device()

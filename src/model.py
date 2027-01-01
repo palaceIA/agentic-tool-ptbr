@@ -30,7 +30,7 @@ class Device(BaseModel) :
             torch.float32
         )
         
-class S5NanoModel : 
+class Tucano2Model : 
     def __init__(
         self,
         adapter : str | None , 
@@ -99,11 +99,7 @@ class S5NanoModel :
         enable_thinking : bool = True , 
         max_new_tokens : int = 2048
     ) -> str : 
-        """Gera uma resposta (greedy) e retorna somente o texto novo.
-
-        Com `enable_thinking=True` o prompt já termina em `<think>`, então a
-        resposta começa no raciocínio e só contém o `</think>` de fechamento.
-        """
+        """Gera uma resposta (greedy) e retorna somente o texto novo."""
         return self.generate_batch(
             [messages] , 
             [tools] , 
@@ -140,6 +136,8 @@ class S5NanoModel :
             **inputs , 
             max_new_tokens=max_new_tokens , 
             do_sample=False , 
+            # o config do Tucano2 desliga o cache, o que deixa a geração lenta
+            use_cache=True , 
             pad_token_id=self.tokenizer.pad_token_id
         )
         new_tokens = output[: , inputs["input_ids"].shape[1]:]

@@ -4,14 +4,11 @@ set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
 
 # Configurações
-MODEL_ID="${MODEL_ID:-maritaca-ai/S5-nano}"
-DATASET_ID="${DATASET_ID:-Polygl0t/gigaverbo-v3-preferences}"
-SUBSET_ID="${SUBSET_ID:-tool_call-reasoning}"
-# No repositório, o subset tool_call-reasoning fica em tool_call/reasoning/
-SUBSET_PATH="${SUBSET_ID/-//}"
+MODEL_ID="${MODEL_ID:-Polygl0t/Tucano2-qwen-1.5B-Instruct}"
+DATASET_ID="${DATASET_ID:-jgalego/function-calling-pt-pt}"
 
-MODEL_DIR="./model/S5-nano"
-DATASET_DIR="./dataset/tool_call_reasoning"
+MODEL_DIR="./model/Tucano2-qwen-1.5B-Instruct"
+DATASET_DIR="./dataset/function-calling-pt-pt"
 
 BENCHMARK_ID="${BENCHMARK_ID:-jgalego/bfcl-pt-pt}"
 BENCHMARK_DIR="./dataset/bfcl-pt-pt"
@@ -24,10 +21,10 @@ hf download "$MODEL_ID" \
   --local-dir "$MODEL_DIR"
 
 
-echo "==> Baixando subset: $DATASET_ID ($SUBSET_ID) -> $DATASET_DIR"
+echo "==> Baixando dataset: $DATASET_ID -> $DATASET_DIR"
 hf download "$DATASET_ID" \
   --repo-type dataset \
-  --include "$SUBSET_PATH/*.parquet" \
+  --include "data/*.jsonl" \
   --local-dir "$DATASET_DIR"
 
 

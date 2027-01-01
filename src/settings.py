@@ -31,8 +31,8 @@ class DatasetSplitConfig(BaseConfig):
 
 class DatasetConfig(BaseConfig):
     repository: str
-    subset: str
     path: Path
+    sources: dict[str, int | None]
     eval_samples: int = 500
     split: DatasetSplitConfig
 
@@ -40,27 +40,6 @@ class BenchmarkConfig(BaseConfig):
     repository: str
     path: Path
     categories: list[str]
-
-class ServerConfig(BaseConfig):
-    binary: Path
-    context: int = 37000
-    parallel: int = 2
-    temperature: float = 0.6
-    top_p: float = 0.95
-    top_k: int = 20
-    min_p: float = 0.05
-
-class GGUFConfig(BaseConfig):
-    repository: str
-    file: str
-
-class TextToSQLConfig(BaseConfig):
-    agent_path: Path
-    database: str
-    max_iterations: int = 25
-    results: Path
-    server: ServerConfig
-    models: dict[str, GGUFConfig]
 
 class BitsAndBytesConfig(BaseConfig):
     load_in_4bit: bool = True
@@ -104,7 +83,6 @@ class ExperimentConfig(BaseConfig):
     model: ModelConfig
     dataset: DatasetConfig
     benchmark: BenchmarkConfig
-    text_to_sql: TextToSQLConfig
     bitsandbytes: BitsAndBytesConfig
     lora: LoraConfig
     sft: SFTConfig
@@ -117,4 +95,4 @@ class Config(BaseConfig):
             data = yaml.safe_load(file)
         return cls.model_validate(data)
     
-CONFIG = Config.from_yaml("config.yaml")
+CONFIG = Config.from_yaml("config/experiment.yaml")
