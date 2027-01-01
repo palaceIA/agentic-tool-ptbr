@@ -8,8 +8,9 @@ import torch
 from datasets import Dataset
 from tqdm.auto import tqdm
 
-from src.data import Tucano2BenchmarkData , Tucano2Data
-from src.metric import Tucano2BenchmarkMetric , Tucano2Metric
+from src.dataset.data import Tucano2Data
+from src.dataset.benchmark import Tucano2BenchmarkData 
+from src.evaluation.metric import Tucano2BenchmarkMetric , Tucano2Metric
 from src.model import Device , Tucano2Model
 from src.settings import Config
 
